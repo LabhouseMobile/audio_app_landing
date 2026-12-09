@@ -9,6 +9,11 @@ import {
   Transcription,
 } from "@/app/lib/firebase/recording/@types";
 import { transcriptService } from "@/app/lib/firebase/recording/transcript_service";
+import {
+  speakerDisplayMap,
+  speakerLabels,
+  withSpeakerNames,
+} from "@/app/lib/speaker-names";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import Tabs from "./Tabs";
@@ -87,6 +92,8 @@ type RecordingData = {
   summaryCustomization?: SummaryCustomization;
   speakers: Record<string, string>;
   identifiedSpeakers?: IdentifiedSpeakers;
+  /** Older field for the self speaker, before `identifiedSpeakers`. */
+  selfSpeakerId?: string | null;
   title: string;
   emoji: string;
   createdAt: string;
@@ -220,7 +227,19 @@ export default async function ViewPage({ params }: Props) {
     console.log(`[PERF] ViewPage completed in ${endTime - startTime}ms`);
 
     const userVoiceData = await getUserVoiceData(data.userId);
-    const finalSpeakers = getSpeakers(speakers, transcript?.speakers ?? {}, identifiedSpeakers?.self?.speakerId ?? null, userVoiceData?.userName ?? null);
+    // Summary text and action items hold raw ids (`SPEAKER_00`): name them as
+    // the app does before rendering. The chip and the transcript tab read the
+    // same names through `speakerLabels`.
+    const speakerArgs = {
+      speakers,
+      selfSpeakerId: identifiedSpeakers?.self?.speakerId ?? data.selfSpeakerId,
+      transcriptSpeakers: transcript?.speakers,
+      transcriptSelfSpeakerId: transcript?.selfSpeakerId,
+      selfSpeakerName: userVoiceData?.userName,
+    };
+    const speakerNames = speakerDisplayMap(speakerArgs);
+    const namedSummary = summary && withSpeakerNames(summary, speakerNames);
+    const labels = speakerLabels(speakerArgs, speakerNames);
 
     return (
       <>
@@ -245,8 +264,8 @@ export default async function ViewPage({ params }: Props) {
             </div>
           </div>
           <Tabs
-            summary={summary}
-            speakers={finalSpeakers}
+            summary={namedSummary}
+            speakers={labels}
             summaryCustomization={summaryCustomization}
             transcript={transcript}
             shareId={shareId}
@@ -259,14 +278,6 @@ export default async function ViewPage({ params }: Props) {
     console.error("Error fetching shared recording:", error);
     return notFound();
   }
-}
-
-function getSpeakers(speakers: Record<string, string>, transcriptSpeakers: Record<string, string>, selfSpeakerId: string | null, selfSpeakerName: string | null): Record<string, string> {
-  const finalSpeakers = speakers ?? transcriptSpeakers;
-  if (selfSpeakerId && selfSpeakerName) {
-    finalSpeakers[selfSpeakerId] = selfSpeakerName;
-  }
-  return finalSpeakers;
 }
 
 async function getRecordingData(id: string): Promise<RecordingData | null> {
