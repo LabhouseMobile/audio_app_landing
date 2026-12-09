@@ -17,6 +17,8 @@ export interface Transcription {
   createdAt: string;
   updatedAt: string;
   speakers: Record<string, string>;
+  /** Self speaker on transcripts from before it moved to the recording. */
+  selfSpeakerId?: string | null;
   speakersText: string;
   text: string;
   segments: TranscriptionSegment<number>[];
