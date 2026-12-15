@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  PdfFile,
   Summary,
   SummaryCustomization,
   Transcription,
@@ -20,14 +19,14 @@ type Props = {
   summaryCustomization?: SummaryCustomization;
   transcript?: Transcription;
   shareId: string;
-  pdfFile?: PdfFile;
+  hasPdf: boolean;
 };
 
-export default function Tabs({ summary, speakers, summaryCustomization, transcript, shareId, pdfFile }: Props) {
+export default function Tabs({ summary, speakers, summaryCustomization, transcript, shareId, hasPdf }: Props) {
   const [activeTab, setActiveTab] = useState<Tab>("summary");
 
   const availableTabs: Tab[] = ["summary"];
-  if (pdfFile) {
+  if (hasPdf) {
     availableTabs.push("pdf");
   } else {
     availableTabs.push("transcript");
@@ -53,7 +52,7 @@ export default function Tabs({ summary, speakers, summaryCustomization, transcri
           <TranscriptViewer speakers={speakers} transcription={transcript} />
         ) : null;
       case "pdf":
-        return pdfFile ? <PdfViewerNew pdfFile={pdfFile} /> : null;
+        return hasPdf ? <PdfViewerNew shareId={shareId} /> : null;
       default:
         return null;
     }

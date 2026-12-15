@@ -2,12 +2,13 @@ import HeaderBanner from "@/app/components/header-banner";
 import { MixpanelAnalyticsProvider } from "@/app/lib/analytics/mixpanel_service";
 import admin from "@/app/lib/firebase/firebase-admin";
 import {
-  PdfFile,
   PublicLink,
   Summary,
   SummaryCustomization,
   Transcription,
 } from "@/app/lib/firebase/recording/@types";
+import { sharedPdfBucketName } from "@/app/lib/shared-pdf/bucket";
+import { resolveSharedPdfPath } from "@/app/lib/shared-pdf/storage-path";
 import { transcriptService } from "@/app/lib/firebase/recording/transcript_service";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
@@ -92,7 +93,8 @@ type RecordingData = {
   createdAt: string;
   audioFile?: AudioFile;
   youtubeFile?: YoutubeFile;
-  pdfFile?: PdfFile;
+  // Untrusted and never sent to the browser: see /api/shared-pdf/[shareId].
+  pdfFile?: unknown;
   transcript?: Transcription;
 };
 
@@ -214,6 +216,12 @@ export default async function ViewPage({ params }: Props) {
 
     const { summary, speakers, identifiedSpeakers, summaryCustomization, title, emoji, createdAt, transcript, pdfFile } = data;
 
+    // The browser only learns that a PDF exists. The viewer loads it from
+    // /api/shared-pdf/[shareId], which does the same check before serving it.
+    const pdfBucket = await sharedPdfBucketName().catch(() => null);
+    const hasPdf =
+      resolveSharedPdfPath(pdfFile, data.userId, pdfBucket) !== null;
+
     const buttonText = await getButtonText();
 
     const endTime = Date.now();
@@ -250,7 +258,7 @@ export default async function ViewPage({ params }: Props) {
             summaryCustomization={summaryCustomization}
             transcript={transcript}
             shareId={shareId}
-            pdfFile={pdfFile}
+            hasPdf={hasPdf}
           />
         </main>
       </>
