@@ -1,11 +1,10 @@
 "use client";
 
-import {
-  PdfFile,
-  Summary,
-  SummaryCustomization,
-  Transcription,
-} from "@/app/lib/firebase/recording/@types";
+import type {
+  ClientSummary,
+  ClientSummaryCustomization,
+  ClientTranscript,
+} from "@/app/lib/shared-recording/client-props";
 import clsx from "clsx";
 import { useState } from "react";
 import PdfViewerNew from "./PdfViewerNew";
@@ -15,19 +14,19 @@ import TranscriptViewer from "./TranscriptViewer";
 type Tab = "summary" | "transcript" | "pdf";
 
 type Props = {
-  summary: Summary;
+  summary: ClientSummary;
   speakers: Record<string, string>;
-  summaryCustomization?: SummaryCustomization;
-  transcript?: Transcription;
+  summaryCustomization?: ClientSummaryCustomization;
+  transcript?: ClientTranscript;
   shareId: string;
-  pdfFile?: PdfFile;
+  hasPdf: boolean;
 };
 
-export default function Tabs({ summary, speakers, summaryCustomization, transcript, shareId, pdfFile }: Props) {
+export default function Tabs({ summary, speakers, summaryCustomization, transcript, shareId, hasPdf }: Props) {
   const [activeTab, setActiveTab] = useState<Tab>("summary");
 
   const availableTabs: Tab[] = ["summary"];
-  if (pdfFile) {
+  if (hasPdf) {
     availableTabs.push("pdf");
   } else {
     availableTabs.push("transcript");
@@ -53,7 +52,7 @@ export default function Tabs({ summary, speakers, summaryCustomization, transcri
           <TranscriptViewer speakers={speakers} transcription={transcript} />
         ) : null;
       case "pdf":
-        return pdfFile ? <PdfViewerNew pdfFile={pdfFile} /> : null;
+        return hasPdf ? <PdfViewerNew shareId={shareId} /> : null;
       default:
         return null;
     }

@@ -1,12 +1,12 @@
 "use client";
 
-import { ActionItem } from "@/app/lib/firebase/recording/@types";
+import type { ClientActionItem } from "@/app/lib/shared-recording/client-props";
 import clsx from "clsx";
 import { useTransition } from "react";
 import useSWR, { mutate } from "swr";
 
 interface ActionItemProps {
-  item: ActionItem;
+  item: ClientActionItem;
   shareId: string;
   speakers: Record<string, string>;
 }
