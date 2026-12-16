@@ -1,9 +1,8 @@
 'use client';
 
-import { PdfFile } from '@/app/lib/firebase/recording/@types';
 import { useResizeObserver } from '@wojtekmaj/react-hooks';
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 const Document = dynamic(
   () => import('react-pdf').then((mod) => mod.Document),
@@ -27,10 +26,12 @@ const SCALE_STEP = 0.25;
 const A4_ASPECT_RATIO = Math.sqrt(2);
 
 type Props = {
-  pdfFile: PdfFile;
+  shareId: string;
 };
 
-export default function PdfViewerNew({ pdfFile }: Props) {
+export default function PdfViewerNew({ shareId }: Props) {
+  // The server finds the file from the share link. No Storage URL is used here.
+  const pdfUrl = `/api/shared-pdf/${encodeURIComponent(shareId)}`;
   const [numPages, setNumPages] = useState<number>(0);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [scale, setScale] = useState<number>(1.0);
@@ -39,14 +40,6 @@ export default function PdfViewerNew({ pdfFile }: Props) {
   const [workerReady, setWorkerReady] = useState<boolean>(false);
   const [containerRef, setContainerRef] = useState<HTMLElement | null>(null);
   const [containerWidth, setContainerWidth] = useState<number>();
-
-  const proxyUrl = useMemo(() => {
-    if (typeof window === 'undefined') {
-      return `/api/pdf-proxy?url=${encodeURIComponent(pdfFile.pdfPath)}`;
-    }
-    const url = `${window.location.origin}/api/pdf-proxy?url=${encodeURIComponent(pdfFile.pdfPath)}`;
-    return url;
-  }, [pdfFile.pdfPath]);
 
   const onResize = useCallback<ResizeObserverCallback>((entries) => {
     const [entry] = entries;
@@ -65,14 +58,14 @@ export default function PdfViewerNew({ pdfFile }: Props) {
   }
 
   function onDocumentLoadSuccess({ numPages }: { numPages: number }): void {
-    console.log('PDF loaded successfully', { numPages, proxyUrl });
+    console.log('PDF loaded successfully', { numPages });
     setNumPages(numPages);
     setIsLoading(false);
     setError(null);
   }
 
   function onDocumentLoadError(error: Error): void {
-    console.error('Error loading PDF:', error, { proxyUrl });
+    console.error('Error loading PDF:', error);
     setIsLoading(false);
     setError(error.message || 'Failed to load PDF document');
   }
@@ -86,7 +79,7 @@ export default function PdfViewerNew({ pdfFile }: Props) {
   };
 
   const handleOpenInNewTab = () => {
-    window.open(pdfFile.pdfPath, '_blank', 'noopener,noreferrer');
+    window.open(pdfUrl, '_blank', 'noopener,noreferrer');
   };
 
   useEffect(() => {
@@ -222,7 +215,7 @@ export default function PdfViewerNew({ pdfFile }: Props) {
                 </div>
               )}
               <Document
-                file={proxyUrl}
+                file={pdfUrl}
                 onLoadStart={onDocumentLoadStart}
                 onLoadSuccess={onDocumentLoadSuccess}
                 onLoadError={onDocumentLoadError}

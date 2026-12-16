@@ -48,9 +48,17 @@ npm test
 
 Runs the `node:test` unit tests (`app/**/*.test.mjs`). Needs a patched Node: 22.23.4+ within 22.x or 24.22.1+ within 24.x, the same range as `engines` in `package.json`.
 
-## 📄 PDF proxy
+## 📄 Shared PDFs
 
-`/api/pdf-proxy?url=…` streams shared PDFs from Firebase Storage so the viewer avoids CORS. It only fetches download URLs in our own buckets (`app/lib/pdf-proxy/source-url.ts`), does not follow redirects, and refuses any compressed response. It uses `node:https` instead of `fetch()` so the response body is never decompressed.
+`/api/shared-pdf/<shareId>` streams the PDF of a share link from Firebase Storage with the Admin SDK. The browser only sends the shareId and never receives a Storage URL or path, so removing a share link stops its PDF at once.
+
+- The path comes from `pdfFile.storagePath` on the recording, or from the legacy `pdfFile.pdfPath` download URL (parsed, never fetched).
+- It is only read when it is inside `users/<link owner>/` (`app/lib/shared-pdf/storage-path.ts`), because users can edit their own recording documents and the Admin SDK ignores `storage.rules`.
+- The bucket is chosen from the Firebase project: `audiolabhouse` → `audiolabhouse.appspot.com`, `audiodevlabhouse` → `audiodevlabhouse.firebasestorage.app`. Any other project gets no PDFs.
+- Files over 100 MB or with a `Content-Encoding` are refused, and nothing is decompressed.
+- Every failure is the same empty 404. Responses are `Cache-Control: private, no-store`.
+
+The service account the site runs as needs `roles/storage.objectViewer` on its environment's bucket.
 
 ## 🔑 Firebase credentials
 

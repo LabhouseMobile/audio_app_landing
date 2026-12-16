@@ -1,12 +1,15 @@
 "use client";
 
 import MarkdownDisplay from "@/app/components/markdown-display";
-import { Summary, SummaryCustomization } from "@/app/lib/firebase/recording/@types";
+import type {
+  ClientSummary,
+  ClientSummaryCustomization,
+} from "@/app/lib/shared-recording/client-props";
 import ActionItemView from "./ActionItem";
 
 interface SummaryViewerProps {
-  summary: Summary;
-  summaryCustomization?: SummaryCustomization;
+  summary: ClientSummary;
+  summaryCustomization?: ClientSummaryCustomization;
   shareId: string;
   speakers: Record<string, string>;
 }

@@ -56,7 +56,14 @@ export interface PublicLink {
   createdAt: Timestamp;
 }
 
+/**
+ * `pdfFile` on a recording. Server-only: neither field may reach the browser.
+ * Read it through resolveSharedPdfPath (app/lib/shared-pdf/storage-path.ts).
+ */
 export interface PdfFile {
   duration: number;
-  pdfPath: string;
+  /** Storage object path, e.g. users/<uid>/pdfs/<uuid>/<file>.pdf. */
+  storagePath?: string;
+  /** Legacy Firebase download URL. Never fetched; only parsed for its path. */
+  pdfPath?: string;
 }
