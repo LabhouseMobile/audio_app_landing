@@ -1,13 +1,13 @@
 "use client";
 
-import {
-  Transcription,
-  TranscriptionSegment,
-} from "@/app/lib/firebase/recording/@types";
+import type {
+  ClientTranscript,
+  ClientTranscriptSegment,
+} from "@/app/lib/shared-recording/client-props";
 
 interface TranscriptViewerProps {
   speakers: Record<string, string>;
-  transcription: Transcription;
+  transcription: ClientTranscript;
 }
 
 // Generate a consistent color for each speaker
@@ -81,23 +81,23 @@ const isSentenceEnd = (text: string): boolean => {
 
 // Group segments by sentences
 const getSegmentsBySentences = (
-  segments: TranscriptionSegment<number>[],
+  segments: ClientTranscriptSegment[],
   numOfSentences: number = 1,
   options: {
     removeSpeakers?: boolean;
     maxSegmentsPerGroup?: number;
     maxWordsPerSegment?: number;
   } = {}
-): TranscriptionSegment<number>[][] => {
+): ClientTranscriptSegment[][] => {
   const {
     removeSpeakers = false,
     maxSegmentsPerGroup = 60,
     maxWordsPerSegment = 50,
   } = options;
 
-  const result: TranscriptionSegment<number>[][] = [];
+  const result: ClientTranscriptSegment[][] = [];
   let remainingSentencesInGroup = numOfSentences;
-  let currentSegment: TranscriptionSegment<number>[] = [];
+  let currentSegment: ClientTranscriptSegment[] = [];
 
   // Filter out empty segments and trim text
   const nonEmptySegments = segments
@@ -108,7 +108,7 @@ const getSegmentsBySentences = (
     .filter((segment) => segment.text.length > 0);
 
   for (const seg of nonEmptySegments) {
-    const processedSeg: TranscriptionSegment<number> = removeSpeakers
+    const processedSeg: ClientTranscriptSegment = removeSpeakers
       ? { ...seg, speaker: "" }
       : seg;
 
@@ -117,7 +117,7 @@ const getSegmentsBySentences = (
     const wordCount = words.length;
     if (wordCount > maxWordsPerSegment) {
       // Split segment into smaller chunks by words
-      const splitSegments: TranscriptionSegment<number>[] = words.map(
+      const splitSegments: ClientTranscriptSegment[] = words.map(
         (word) => ({
           ...processedSeg,
           text: word,
@@ -170,10 +170,10 @@ const getSegmentsBySentences = (
 
 // Group segments by speakers first, then apply sentence segmentation
 const getSegmentsBySpeakersAndSentences = (
-  segments: TranscriptionSegment<number>[]
-): TranscriptionSegment<number>[][] => {
-  const result: TranscriptionSegment<number>[][] = [];
-  let currentSpeaker: TranscriptionSegment<number>[] = [];
+  segments: ClientTranscriptSegment[]
+): ClientTranscriptSegment[][] => {
+  const result: ClientTranscriptSegment[][] = [];
+  let currentSpeaker: ClientTranscriptSegment[] = [];
   // Filter out empty segments and trim text
   const nonEmptySegments = segments
     .map((segment) => ({

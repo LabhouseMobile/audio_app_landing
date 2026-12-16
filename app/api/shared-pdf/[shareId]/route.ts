@@ -79,7 +79,7 @@ async function findSharedPdf(shareId: string) {
 
   // Pin the generation so the bytes are the ones the metadata describes.
   const generation = Number(metadata.generation);
-  return { file: bucket.file(path, { generation }), size };
+  return bucket.file(path, { generation });
 }
 
 export async function GET(
@@ -90,7 +90,7 @@ export async function GET(
 
   let source: Readable | undefined;
   try {
-    const { file, size } = await withTimeout(findSharedPdf(shareId), "Lookup");
+    const file = await withTimeout(findSharedPdf(shareId), "Lookup");
 
     source = file.createReadStream({ decompress: false });
     const chunks = source[Symbol.asyncIterator]();
@@ -128,11 +128,12 @@ export async function GET(
       },
     });
 
+    // No Content-Length on purpose: Cloud Run caps HTTP/1 responses at 32 MiB
+    // unless they are chunked, and PDFs can be larger than that.
     return new Response(body, {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Length": String(size),
         "Content-Disposition": "inline; filename=document.pdf",
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": "private, no-store",

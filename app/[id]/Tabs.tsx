@@ -1,10 +1,10 @@
 "use client";
 
-import {
-  Summary,
-  SummaryCustomization,
-  Transcription,
-} from "@/app/lib/firebase/recording/@types";
+import type {
+  ClientSummary,
+  ClientSummaryCustomization,
+  ClientTranscript,
+} from "@/app/lib/shared-recording/client-props";
 import clsx from "clsx";
 import { useState } from "react";
 import PdfViewerNew from "./PdfViewerNew";
@@ -14,10 +14,10 @@ import TranscriptViewer from "./TranscriptViewer";
 type Tab = "summary" | "transcript" | "pdf";
 
 type Props = {
-  summary: Summary;
+  summary: ClientSummary;
   speakers: Record<string, string>;
-  summaryCustomization?: SummaryCustomization;
-  transcript?: Transcription;
+  summaryCustomization?: ClientSummaryCustomization;
+  transcript?: ClientTranscript;
   shareId: string;
   hasPdf: boolean;
 };

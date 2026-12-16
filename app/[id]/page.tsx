@@ -9,6 +9,11 @@ import {
 } from "@/app/lib/firebase/recording/@types";
 import { sharedPdfBucketName } from "@/app/lib/shared-pdf/bucket";
 import { resolveSharedPdfPath } from "@/app/lib/shared-pdf/storage-path";
+import {
+  toClientSummary,
+  toClientSummaryCustomization,
+  toClientTranscript,
+} from "@/app/lib/shared-recording/client-props";
 import { transcriptService } from "@/app/lib/firebase/recording/transcript_service";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
@@ -252,11 +257,13 @@ export default async function ViewPage({ params }: Props) {
               </p>
             </div>
           </div>
+          {/* Tabs is a client component: everything passed here ends up in the
+              page source, so never pass a Firestore object as it is. */}
           <Tabs
-            summary={summary}
+            summary={toClientSummary(summary)}
             speakers={finalSpeakers}
-            summaryCustomization={summaryCustomization}
-            transcript={transcript}
+            summaryCustomization={toClientSummaryCustomization(summaryCustomization)}
+            transcript={toClientTranscript(transcript)}
             shareId={shareId}
             hasPdf={hasPdf}
           />
