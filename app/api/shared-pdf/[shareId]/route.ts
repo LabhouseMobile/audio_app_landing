@@ -141,12 +141,12 @@ export async function GET(
     });
   } catch (error) {
     source?.destroy();
-    // Only a short reason is logged: no path, URL or token.
+    // Only a short reason is logged: no share id, path, URL or token.
     const reason =
       error instanceof Refused
         ? error.message
         : `error ${(error as { code?: unknown })?.code ?? "unknown"}`;
-    console.warn(`[shared-pdf] 404 for ${JSON.stringify(shareId)}: ${reason}`);
+    console.warn(`[shared-pdf] 404: ${reason}`);
     return notFound();
   }
 }

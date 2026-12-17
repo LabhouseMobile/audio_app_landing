@@ -115,7 +115,7 @@ type UserData = {
 export async function generateMetadata({ params }: Props) {
   const startTime = Date.now();
   const { id } = await params;
-  console.log(`[PERF] generateMetadata started for shareId: ${id}`);
+  console.log(`[PERF] generateMetadata started`);
 
   const shareId = id;
   const publicLink = await admin
@@ -180,7 +180,7 @@ export async function generateMetadata({ params }: Props) {
 export default async function ViewPage({ params }: Props) {
   const startTime = Date.now();
   const { id } = await params;
-  console.log(`[PERF] ViewPage started for shareId: ${id}`);
+  console.log(`[PERF] ViewPage started`);
 
   const shareId = id;
 
@@ -195,6 +195,7 @@ export default async function ViewPage({ params }: Props) {
           false,
           "summaryPage"
         );
+        // The id of a link that opened nothing is kept, to tell which one failed.
         mixpanelAnalyticsProvider.summaryPage({
           shortId: shareId,
           status: "failed_404",
@@ -210,11 +211,11 @@ export default async function ViewPage({ params }: Props) {
         "summaryPage",
         data.userId
       );
+      // A working share id opens the note and the title is the user's own
+      // text, so neither goes to analytics or to the logs.
       mixpanelAnalyticsProvider.summaryPage({
         recordingId: data.recordingId,
         userId: data.userId,
-        title: data.title,
-        shortId: shareId,
         status: "success",
       });
     }
@@ -286,7 +287,7 @@ function getSpeakers(speakers: Record<string, string>, transcriptSpeakers: Recor
 
 async function getRecordingData(id: string): Promise<RecordingData | null> {
   const startTime = Date.now();
-  console.log(`[PERF] getRecordingData started for id: ${id}`);
+  console.log(`[PERF] getRecordingData started`);
 
   if (!admin.apps.length) {
     const initStartTime = Date.now();
