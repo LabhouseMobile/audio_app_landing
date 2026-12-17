@@ -2,7 +2,8 @@ import mixpanel, { Dict } from "mixpanel-browser";
 
 export class MixpanelBrowserAnalyticsProvider {
   constructor(apiKey: string) {
-    mixpanel.init(apiKey);
+    // The page URL ends in the share id, which is the key to the note.
+    mixpanel.init(apiKey, { property_blacklist: ["$current_url"] });
   }
 
   _trackEvent(event: string, params: Dict) {
