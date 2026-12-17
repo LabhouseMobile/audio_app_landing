@@ -1,5 +1,4 @@
 import ReactMarkdown from "react-markdown";
-import rehypeRaw from "rehype-raw"; // <-- 1. Import the plugin
 import remarkGfm from "remark-gfm";
 
 interface MarkdownDisplayProps {
@@ -14,8 +13,9 @@ export default function MarkdownDisplay({
   return (
     <div className={containerClassName}>
       <div className="prose prose-slate max-w-none">
+        {/* No rehype-raw: the summary is text its owner can edit, so HTML in
+            it is shown as text, as in the app and the summary e-mails. */}
         <ReactMarkdown
-          rehypePlugins={[rehypeRaw]}
           remarkPlugins={[remarkGfm]}
           components={{
             h1: ({ ...props }) => (
