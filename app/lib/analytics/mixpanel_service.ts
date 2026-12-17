@@ -83,33 +83,32 @@ export class MixpanelAnalyticsProvider {
     }
   }
 
+  // No title, and `shortId` only for a link that opened nothing: a working
+  // share id is the key to the note. Everything here is also logged.
   summaryPage({
     recordingId,
     userId,
-    title,
     shortId,
     status,
   }: {
     recordingId?: string;
     userId?: string;
-    title?: string;
-    shortId: string;
+    shortId?: string;
     status: string;
   }) {
     // Filter out undefined values before sending to Mixpanel
     const properties: mixpanel.PropertyDict = {
-      shortId,
       status,
     };
 
+    if (shortId) {
+      properties.shortId = shortId;
+    }
     if (recordingId) {
       properties.recordingId = recordingId;
     }
     if (userId) {
       properties.userId = userId;
-    }
-    if (title) {
-      properties.title = title;
     }
 
     this._trackEvent("dev_share_link_web_opened", properties);
