@@ -1,37 +1,48 @@
 import admin from "@/app/lib/firebase/firebase-admin";
-import { ActionItem, PublicLink } from "@/app/lib/firebase/recording/@types";
+import {
+  parseToggleRequest,
+  withActionItemChecked,
+} from "@/app/lib/shared-recording/action-items";
 import { NextRequest, NextResponse } from "next/server";
+
+const MAX_ATTEMPTS = 3;
+// gRPC status of a write whose `lastUpdateTime` precondition no longer holds.
+const FAILED_PRECONDITION = 9;
+
+// One answer whether the link or its recording is missing, with no ids in it.
+function notFound() {
+  return NextResponse.json({ error: "Not found" }, { status: 404 });
+}
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const request = parseToggleRequest(await req.json().catch(() => null));
 
-    const { shareId, actionItemId, checked } = body;
-
-    if (!shareId || !actionItemId || typeof checked !== "boolean") {
+    if (!request) {
       return NextResponse.json(
         { error: "Missing required fields" },
         { status: 400 }
       );
     }
 
+    const { shareId, actionItemId, checked } = request;
     const db = admin.firestore();
 
     // Look up userId and recordingId from the public link
-    const publicLinkDoc = await db
-      .collection("public_links")
-      .doc(shareId)
-      .get();
-    const publicLinkData = publicLinkDoc.data() as PublicLink | undefined;
+    const link = (await db.collection("public_links").doc(shareId).get()).data();
+    const userId: unknown = link?.userId;
+    const recordingId: unknown = link?.recordingId;
 
-    if (!publicLinkData) {
-      return NextResponse.json(
-        { error: "Invalid share link" },
-        { status: 404 }
-      );
+    if (
+      typeof userId !== "string" ||
+      typeof recordingId !== "string" ||
+      !userId ||
+      !recordingId ||
+      userId.includes("/") ||
+      recordingId.includes("/")
+    ) {
+      return notFound();
     }
-
-    const { userId, recordingId } = publicLinkData;
 
     const docRef = db
       .collection("users")
@@ -39,38 +50,41 @@ export async function POST(req: NextRequest) {
       .collection("recordings")
       .doc(recordingId);
 
-    const doc = await docRef.get();
+    // Only the action items are written, and only if the document is still
+    // the one that was read, so an edit made in between is never overwritten.
+    // Not a transaction: its lock on the owner's document could be held by
+    // anyone repeating this request.
+    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+      const doc = await docRef.get();
+      if (!doc.exists || !doc.updateTime) return notFound();
 
-    if (!doc.exists) {
-      console.error("Document not found in Firestore");
-      return NextResponse.json(
-        {
-          error: "Recording not found",
-          path: `users/${userId}/recordings/${recordingId}`,
-        },
-        { status: 404 }
+      const updated = withActionItemChecked(
+        doc.data()?.summary?.actionItems,
+        actionItemId,
+        checked
       );
+      if (!updated) return NextResponse.json({ success: true });
+
+      try {
+        await docRef.update(
+          { "summary.actionItems": updated },
+          { lastUpdateTime: doc.updateTime }
+        );
+        return NextResponse.json({ success: true });
+      } catch (error) {
+        // The document changed after it was read: read it again.
+        if ((error as { code?: unknown })?.code !== FAILED_PRECONDITION) {
+          throw error;
+        }
+      }
     }
 
-    const data = doc.data();
-
-    const actionItems = data?.summary?.actionItems || [];
-    const updated = actionItems.map((item: ActionItem) =>
-      item.id === actionItemId ? { ...item, isDone: checked } : item
-    );
-
-    await docRef.update({
-      summary: { ...data?.summary, actionItems: updated },
-    });
-
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ error: "Conflict" }, { status: 409 });
   } catch (error) {
+    // The details stay in the server log.
     console.error("Error in toggle-action API:", error);
     return NextResponse.json(
-      {
-        error: "Internal server error",
-        details: error instanceof Error ? error.message : "Unknown error",
-      },
+      { error: "Internal server error" },
       { status: 500 }
     );
   }
