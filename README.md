@@ -69,6 +69,19 @@ The service account the site runs as needs `roles/storage.objectViewer` on its e
 
 The prod service sets none of them. The dev service runs in the prod GCP project, so it must set `FIREBASE_PROJECT_ID=audiodevlabhouse`, or it would read prod Firestore.
 
+## 🛡 Load balancer and rate limits
+
+In production, `sh.summary.ai` and `sh.summaryai.app` reach this service through a load balancer with a Cloud Armor policy. Both are defined in the `audio_app` repository (`infra/landing_edge`, with its own README), not here. Two things in this repository depend on them:
+
+- **Routes.** The policy's rules name three paths: `/api/shared-pdf/` and `POST /api/toggle-action` each have their own limit per IP, and `/_next/static/` is not counted. Everything else shares a general limit. The numbers are in `infra/landing_edge/environments/prod.tfvars`. If you rename one of these routes, or add one that needs its own limit, change `infra/landing_edge/main.tf` in `audio_app` too: nothing fails otherwise, the route just falls to the general limit.
+- **Ingress.** The Cloud Run service's ingress is `internal-and-cloud-load-balancing`, so its `run.app` URL doesn't answer and nobody can skip the limits. A deploy must keep that setting. After changing how the service is deployed, check it:
+
+  ```bash
+  gcloud run services describe audio-app-landing --region europe-west1 --project audiolabhouse --format='value(metadata.annotations."run.googleapis.com/ingress")'
+  ```
+
+The dev service (`audio-app-landing-dev`) has no load balancer: the dev app links to its `run.app` URL.
+
 ## 🛠 Tech Stack
 
 - [Next.js](https://nextjs.org/)
